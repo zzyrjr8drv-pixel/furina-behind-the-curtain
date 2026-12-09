@@ -47,7 +47,7 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixe
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x071725);scene.fog=new THREE.FogExp2(0x071725,.014);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,120);
 scene.add(new THREE.HemisphereLight(0xb9e4ee,0x131521,1.45));
-const stageLight=new THREE.SpotLight(0xe3d2ad,220,48,Math.PI/5,.56,1.2);stageLight.position.set(0,17,-8);stageLight.target.position.set(0,0,-13);stageLight.castShadow=true;stageLight.shadow.mapSize.set(1024,1024);scene.add(stageLight,stageLight.target);
+const stageLight=new THREE.SpotLight(0xe3d2ad,75,48,Math.PI/5,.56,1.2);stageLight.position.set(0,17,-8);stageLight.target.position.set(0,0,-13);stageLight.castShadow=true;stageLight.shadow.mapSize.set(1024,1024);scene.add(stageLight,stageLight.target);
 const coolLight=new THREE.PointLight(0x3eaccd,45,30);coolLight.position.set(-11,6,-1);scene.add(coolLight);
 const warmLight=new THREE.PointLight(0xd0a36a,30,24);warmLight.position.set(11,5,2);scene.add(warmLight);
 const material=(c,m=0,r=.55,e=0)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r,emissive:e,emissiveIntensity:e?1.1:0});
@@ -63,7 +63,7 @@ for(let x of [-19,-13,13,19]){cylinder(.62,.8,13,mats.blue,x,6.2,-15);cylinder(.
 cube(18,.7,8,mats.blue,0,.2,-14);cube(19,.25,.3,mats.gold,0,.75,-18);cube(.3,11,.6,mats.gold,-9.2,6.2,-17.5);cube(.3,11,.6,mats.gold,9.2,6.2,-17.5);cube(18.7,.3,.6,mats.gold,0,11.6,-17.5);
 for(let side of [-1,1]){const drape=cube(3.1,10,.6,mats.velvet,side*7.55,6.2,-17.1);drape.rotation.z=side*.09}
 for(let row=0;row<4;row++){const z=10-row*3.4,y=1.1+row*.65;cube(35,.28,1.2,mats.blue,0,y,z);for(let x=-16;x<=16;x+=2.25){const seat=cube(.9,.8,.9,mats.velvet,x,y+.48,z-.35);seat.rotation.x=-.12;cube(.85,.1,.15,mats.gold,x,y+.12,z+.18)}}
-for(let x of [-18,-12,-6,0,6,12,18]){cube(.15,4,.15,mats.gold,x,2,-1);const lamp=new THREE.PointLight(0x63cfe0,2.6,10);lamp.position.set(x,4,-1);scene.add(lamp)}
+const stageAccentLights=[];for(let x of [-18,-12,-6,0,6,12,18]){cube(.15,4,.15,mats.gold,x,2,-1);const lamp=new THREE.PointLight(0x63cfe0,.75,10);lamp.position.set(x,4,-1);scene.add(lamp);stageAccentLights.push(lamp)}
 // Stage stairs and side boxes create a sense of scale
 for(let i=0;i<4;i++){cube(12,.22,.75,mats.blue,0,.18+i*.22,-9.8-i*.62)}
 for(let x of [-12,12]){cube(3,1.3,3,mats.blue,x,.65,-12);cube(3.1,.13,3.1,mats.gold,x,1.35,-12)}
@@ -94,9 +94,12 @@ ball(head,.285,skin,0,0,-.025,.91,1.05,.88);
 ball(head,.29,hair,0,.11,.08,1.07,.75,1.05);
 for(let s of [-1,1]){ball(head,.19,hair,s*.235,-.04,.02,.72,1.35,.7);ball(head,.13,hairLight,s*.22,-.27,-.005,.62,1.3,.62)}
 // Eye line and expressive blue eyes on the front (-Z)
-for(let s of [-1,1]){ball(head,.066,ivory,s*.105,-.045,-.262,.94,.8,.36);ball(head,.036,material(0x56a9c5),s*.105,-.046,-.292,.95,1,.34);ball(head,.018,material(0x142d45),s*.105,-.046,-.306,1,1,.4);ball(head,.012,ivory,s*.092,-.031,-.318,.8,.8,.3)}
+const eyeWhites=[],eyeIrises=[];
+for(let side of [-1,1]){eyeWhites.push(ball(head,.066,ivory,side*.105,-.045,-.262,.94,.8,.36));eyeIrises.push(ball(head,.036,material(0x56a9c5),side*.105,-.046,-.292,.95,1,.34));ball(head,.018,material(0x142d45),side*.105,-.046,-.306,1,1,.4);ball(head,.012,ivory,side*.092,-.031,-.318,.8,.8,.3)}
 const nose=ball(head,.023,skin,0,-.13,-.285,.65,.8,.55);
 const mouth=cube(.075,.012,.012,material(0x9e5966),0,-.205,-.278);head.add(mouth);
+let faceExpression="neutral";
+function setExpression(kind){faceExpression=kind;const eyeScale=kind==="surprised"?1.18:kind==="concerned"?.72:kind==="smile"?.95:.8;eyeWhites.forEach(e=>e.scale.y=eyeScale);eyeIrises.forEach(e=>e.scale.y=kind==="surprised"?1.15:1);mouth.scale.y=kind==="smile"?2.3:kind==="surprised"?2.6:kind==="concerned"?1.45:1;mouth.scale.x=kind==="smile"?1.2:1;}
 // Long twin tails, separated so their silhouette reads in third person
 const ponytailPivots=[];
 for(let s of [-1,1]){const pivot=new THREE.Group();pivot.position.set(s*.22,.02,.12);head.add(pivot);tube(pivot,[[0,0,0],[s*.28,-.2,.18],[s*.48,-.48,.34],[s*.42,-.82,.42],[s*.25,-1.08,.26]],.105,hair);tube(pivot,[[s*.02,-.05,.03],[s*.3,-.28,.21],[s*.49,-.54,.37],[s*.43,-.9,.44]],.035,hairLight);ball(pivot,.095,goldTrim,s*.27,-.22,.18,.8,.55,.7);ponytailPivots.push(pivot)}
