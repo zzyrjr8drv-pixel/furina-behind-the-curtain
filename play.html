@@ -135,7 +135,10 @@ ball(player,.07,goldTrim,0,1.45,.53);ball(player,.045,gem,0,1.45,.59);
 const shoulderPins=[];for(let s of [-1,1]){ball(player,.07,goldTrim,s*.43,1.52,-.03);ball(player,.035,gem,s*.43,1.54,-.09)}
 const shadowDisc=new THREE.Mesh(new THREE.CircleGeometry(.62,32),new THREE.MeshBasicMaterial({color:0x02080e,transparent:true,opacity:.36,depthWrite:false}));shadowDisc.rotation.x=-Math.PI/2;shadowDisc.position.y=.025;player.add(shadowDisc);
 // Findable story fragments
-const fragments=[{name:"First applause",pos:new THREE.Vector3(-15,0,2),title:"The first applause",body:"A memory returns: a thousand hands, a thousand expectations. For a long time, the applause sounded almost like affection. But the noise always faded.",answers:["I wanted them to see me.","I wanted someone to know me."]},{name:"Unsent letter",pos:new THREE.Vector3(15,0,5),title:"A letter never sent",body:"A folded letter rests beneath the balcony. Its words ask a quiet question: would anyone stay if the performance finally ended?",answers:["Let the truth be heard.","Some things can stay private."]},{name:"Empty spotlight",pos:new THREE.Vector3(0,0,-8),title:"When the lights go out",body:"In the centre of the stage, the light feels different without an audience. There is no role to maintain and no line to remember. Only the person who remains.",answers:["I can choose who I become.","I do not need an audience."]}];
+const fragments=[
+ {name:"Director's script",pos:new THREE.Vector3(-15,0,2),title:"The final rehearsal",body:"A marked rehearsal script lies open on the director's desk. Most of the pages are full of cues, applause and perfect lines. The last page is different. In the margin, a note reads: 'The lamps remember the order: Moon, Star, Tide. Let the stage see the truth before the audience does.'",answers:["Keep the familiar role for one last night.","Write an honest ending, even if it changes everything."]},
+ {name:"Unsent letter",pos:new THREE.Vector3(15,0,5),title:"A letter never sent",body:"The letter is addressed to no one. It speaks of years spent being watched, praised and misunderstood. One sentence has been underlined twice: 'I wonder who I might have been if someone had simply asked how I was.'",answers:["I deserve to be known beyond the performance.","I can finally stop explaining myself."]}
+];
 const collected=new Set(),markers=[];
 fragments.forEach((f,i)=>{
  const g=new THREE.Group();g.position.copy(f.pos);scene.add(g);
@@ -162,6 +165,37 @@ fragments.forEach((f,i)=>{
  }
  const light=new THREE.PointLight(0x60d9eb,7,7);light.position.y=1.45;g.add(light);markers.push({g,orb,f,light});
 });
+// Three physical stage-light controls. The rehearsal script gives their order: Moon, Star, Tide.
+const lightSequence=["MOON","STAR","TIDE"];
+let lightProgress=0,lightsRestored=false;
+const stageSwitches=[];
+const switchSpecs=[
+ {symbol:"STAR",pos:new THREE.Vector3(-6,0,-9),index:0},
+ {symbol:"TIDE",pos:new THREE.Vector3(0,0,-9),index:1},
+ {symbol:"MOON",pos:new THREE.Vector3(6,0,-9),index:2}
+];
+for(const spec of switchSpecs){
+ const g=new THREE.Group();g.position.copy(spec.pos);scene.add(g);
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.52,.68,.56,8),mats.blue);base.position.y=.28;base.castShadow=true;base.receiveShadow=true;g.add(base);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(.53,.035,8,32),mats.gold);rim.rotation.x=Math.PI/2;rim.position.y=.57;g.add(rim);
+ let symbol;
+ if(spec.symbol==="STAR"){
+  const shape=new THREE.Shape();for(let i=0;i<10;i++){const r=i%2===0?.33:.14,ang=Math.PI/2+i*Math.PI/5;const x=Math.cos(ang)*r,y=Math.sin(ang)*r;if(i===0)shape.moveTo(x,y);else shape.lineTo(x,y)}shape.closePath();
+  symbol=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.045,bevelEnabled:true,bevelThickness:.015,bevelSize:.01,bevelSegments:2}),mats.gold);
+  symbol.position.set(0,1.18,-.06);
+ }else if(spec.symbol==="TIDE"){
+  const points=[];for(let i=0;i<=24;i++){const x=-.34+i*.028;points.push(new THREE.Vector3(x,Math.sin(i/24*Math.PI*2)*.12,0))}
+  const curve=new THREE.CatmullRomCurve3(points);symbol=new THREE.Mesh(new THREE.TubeGeometry(curve,40,.045,8,false),mats.glow);symbol.position.set(0,1.2,-.06);
+  const line2=new THREE.Mesh(new THREE.TubeGeometry(curve,40,.025,8,false),mats.gold);line2.position.set(0,1.08,-.06);g.add(line2);
+ }else{
+  const crescentShape=new THREE.Shape();crescentShape.absarc(0,0,.31,Math.PI*.22,Math.PI*1.78,false);crescentShape.absarc(.13,.015,.25,Math.PI*1.72,Math.PI*.28,true);
+  symbol=new THREE.Mesh(new THREE.ExtrudeGeometry(crescentShape,{depth:.045,bevelEnabled:true,bevelThickness:.012,bevelSize:.01,bevelSegments:2}),mats.gold);symbol.position.set(0,1.2,-.06);
+ }
+ g.add(symbol);
+ const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.12,0),mats.glow);crystal.position.y=.78;g.add(crystal);
+ const light=new THREE.PointLight(0x57d7ed,1.2,4);light.position.y=1.2;g.add(light);
+ stageSwitches.push({...spec,g,light,crystal,activated:false});
+}
 // Camera orbit and player movement
 let yaw=0,pitch=.18,distance=7.8,keys={},dialogueOpen=false,paused=false,activeFragment=null,choiceMade=0,jumpVelocity=0,grounded=true,stick={x:0,y:0},lookPointer=null;
 const cameraTarget=new THREE.Vector3(),cameraDesired=new THREE.Vector3();const clock=new THREE.Clock();
