@@ -215,9 +215,60 @@ function updateHUD(){
  else{$('chapter').textContent='FINAL CHAPTER  ·  BEYOND THE APPLAUSE';$('questTitle').textContent='Return to the spotlight';$('questText').textContent='Take your place on the stage and decide what the final scene means.';$('questMeta').textContent='FINAL SCENE'}
 }
 function notify(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('toast').classList.remove('show'),1800)}
-function openDialogue(title,body,answers,speaker){dialogueOpen=true;$('speaker').textContent=speaker;$('dialogueTitle').textContent=title;$('dialogueText').textContent=body;$('choices').innerHTML='';answers.forEach((a,i)=>{const b=document.createElement('button');b.className='choice';b.innerHTML='<em>0'+(i+1)+'</em>'+a;b.addEventListener('click',()=>{if(activeFragment){collected.add(activeFragment.name);activeFragment=null;updateHUD();notify('MEMORY RESTORED  ·  '+collected.size+' / 3')}else{choiceMade++;notify('THE CHOICE HAS BEEN REMEMBERED')}closeDialogue()});$('choices').appendChild(b)});$('dialogue').classList.add('show')}
-function closeDialogue(){dialogueOpen=false;$('dialogue').classList.remove('show')}
-function interact(){if(dialogueOpen||paused)return;const f=nearest();if(f){activeFragment=f;openDialogue(f.title,f.body,f.answers,'MEMORY FRAGMENT  ·  0'+(collected.size+1));return}if(getStageNear()){openDialogue('The curtain is yours','The theatre is quiet. There is no audience to satisfy, no character to maintain. What will you do with the person who remains?',['Step into a life of my own.','Keep the stage, but change the story.'],'THE FINAL SCENE');return}notify('Move closer to a blue memory to interact.')}
+function openDialogue(title,body,answers,speaker,onChoose=null){
+ dialogueOpen=true;setExpression("concerned");$('speaker').textContent=speaker;$('dialogueTitle').textContent=title;$('dialogueText').textContent=body;$('choices').innerHTML='';
+ answers.forEach((answer,i)=>{const button=document.createElement('button');button.className='choice';button.innerHTML='<em>0'+(i+1)+'</em>'+answer;
+  button.addEventListener('click',()=>{
+   if(onChoose){closeDialogue();onChoose(i);return}
+   if(activeFragment){
+    const item=activeFragment;
+    if(item.name==="Director's script")scriptChoice=i;
+    if(item.name==="Unsent letter")letterChoice=i;
+    collected.add(item.name);activeFragment=null;setExpression(i===0?"smile":"neutral");updateHUD();
+    notify(item.name==="Director's script"?"SCRIPT FOUND · THE LIGHTING CUE IS REVEALED":"LETTER READ · RETURN TO THE STAGE");
+   }else{choiceMade++;setExpression(i===0?"smile":"neutral");notify("THE CHOICE HAS BEEN REMEMBERED")}
+   closeDialogue();
+  });
+  $('choices').appendChild(button);
+ });
+ $('dialogue').classList.add('show');
+}
+function closeDialogue(){dialogueOpen=false;$('dialogue').classList.remove('show');if(!cinematic)setExpression("neutral")}
+function restoreLighting(){
+ lightsRestored=true;stageLight.intensity=245;stageAccentLights.forEach(l=>l.intensity=11);coolLight.intensity=62;warmLight.intensity=44;
+ stageSwitches.forEach(sw=>{sw.light.intensity=13;sw.crystal.material=mats.gold;sw.crystal.scale.setScalar(1.35)});
+ setExpression("smile");updateHUD();notify("THE STAGE LIGHTS ARE RESTORED");
+}
+function activateSwitch(sw){
+ const expected=lightSequence[lightProgress];
+ if(sw.symbol!==expected){
+  lightProgress=0;stageSwitches.forEach(item=>{item.activated=false;item.light.intensity=1.2;item.crystal.material=mats.glow;item.crystal.scale.setScalar(1)});
+  setExpression("surprised");updateHUD();
+  openDialogue("The cue falls silent","The lights fade before the sequence is complete. The final rehearsal script is clear: Moon first, then Star, then Tide. Listen to the order, and try again.",["I will follow the cue carefully."],"STAGE MANAGER");
+  return;
+ }
+ sw.activated=true;sw.light.intensity=8;sw.crystal.material=mats.gold;sw.crystal.scale.setScalar(1.35);lightProgress++;
+ if(lightProgress===lightSequence.length)restoreLighting();
+ else{setExpression("smile");updateHUD();notify(sw.symbol+" SIGIL ALIGNED · "+lightProgress+" / 3")}
+}
+function beginFinale(choice){
+ cinematic=true;cinematicStart=clock.elapsedTime;endingShown=false;paused=true;keys={};setExpression(choice===0?"smile":"concerned");
+ let title,copy;
+ if(choice===0){title="The curtain falls. She remains.";copy=scriptChoice===0?"She lets the old performance end without pretending it never mattered. The applause fades, the mask is set aside, and the next chapter belongs to her.":"She chooses honesty over applause. The theatre becomes a place she can return to freely, rather than a role she must live inside."}
+ else{title="A new story begins.";copy=letterChoice===0?"The letter is no longer a secret. She steps into the light with her own words, ready to be known beyond the stage.":"She keeps the letter close, but no longer lets it define her. The stage remains hers to enter—or leave—on her own terms."}
+ $('endingTitle').textContent=title;$('endingCopy').textContent=copy;
+}
+function interact(){
+ if(dialogueOpen||paused||cinematic)return;
+ const f=nearest();
+ if(f){activeFragment=f;openDialogue(f.title,f.body,f.answers,f.name==="Director's script"?"THE DIRECTOR'S NOTES":"A LETTER FROM THE BALCONY");return}
+ const sw=nearestSwitch();
+ if(sw){activateSwitch(sw);return}
+ if(getStageNear()){openDialogue("The final performance","The theatre is ready. For the first time, you can decide what the last scene means. Is this an ending, or the beginning of a different life?",["Let the curtain fall. I am ready to leave the role.","Keep the theatre—but make the story my own."],"THE EMPTY THEATRE",beginFinale);return}
+ if(missionProgress()===1)notify("Find the glowing stage sigils. The script gives their order: MOON → STAR → TIDE.");
+ else if(missionProgress()===3)notify("Return to the centre of the stage for the final scene.");
+ else notify("Explore the theatre and look for the highlighted objective.");
+}
 $('action').addEventListener('click',interact);$('touchAction').addEventListener('click',interact);
 function setPause(state){paused=state;$('pauseScreen').classList.toggle('show',state);if(state){keys={};stick.x=stick.y=0;resetStick()} }
 $('pause').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);$('closePause').onclick=()=>setPause(false);$('restart').onclick=()=>{collected.clear();player.position.set(0,0,12);yaw=0;pitch=.18;choiceMade=0;closeDialogue();setPause(false);updateHUD();notify('CHAPTER RESTARTED')};
