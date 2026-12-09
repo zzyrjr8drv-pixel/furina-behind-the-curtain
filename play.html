@@ -99,8 +99,8 @@ const eyeWhites=[],eyeIrises=[];
 for(let side of [-1,1]){eyeWhites.push(ball(head,.066,ivory,side*.105,-.045,-.262,.94,.8,.36));eyeIrises.push(ball(head,.036,material(0x56a9c5),side*.105,-.046,-.292,.95,1,.34));ball(head,.018,material(0x142d45),side*.105,-.046,-.306,1,1,.4);ball(head,.012,ivory,side*.092,-.031,-.318,.8,.8,.3)}
 const nose=ball(head,.023,skin,0,-.13,-.285,.65,.8,.55);
 const mouth=cube(.075,.012,.012,material(0x9e5966),0,-.205,-.278);head.add(mouth);
-let faceExpression="neutral";
-function setExpression(kind){faceExpression=kind;const eyeScale=kind==="surprised"?1.18:kind==="concerned"?.72:kind==="smile"?.95:.8;eyeWhites.forEach(e=>e.scale.y=eyeScale);eyeIrises.forEach(e=>e.scale.y=kind==="surprised"?1.15:1);mouth.scale.y=kind==="smile"?2.3:kind==="surprised"?2.6:kind==="concerned"?1.45:1;mouth.scale.x=kind==="smile"?1.2:1;}
+let faceExpression="neutral",expressionEyeScale=.8;
+function setExpression(kind){faceExpression=kind;expressionEyeScale=kind==="surprised"?1.18:kind==="concerned"?.72:kind==="smile"?.95:.8;eyeWhites.forEach(e=>e.scale.y=expressionEyeScale);eyeIrises.forEach(e=>e.scale.y=kind==="surprised"?1.15:1);mouth.scale.y=kind==="smile"?2.3:kind==="surprised"?2.6:kind==="concerned"?1.45:1;mouth.scale.x=kind==="smile"?1.2:1;}
 // Long twin tails, separated so their silhouette reads in third person
 const ponytailPivots=[];
 for(let s of [-1,1]){const pivot=new THREE.Group();pivot.position.set(s*.22,.02,.12);head.add(pivot);tube(pivot,[[0,0,0],[s*.28,-.2,.18],[s*.48,-.48,.34],[s*.42,-.82,.42],[s*.25,-1.08,.26]],.105,hair);tube(pivot,[[s*.02,-.05,.03],[s*.3,-.28,.21],[s*.49,-.54,.37],[s*.43,-.9,.44]],.035,hairLight);ball(pivot,.095,goldTrim,s*.27,-.22,.18,.8,.55,.7);ponytailPivots.push(pivot)}
@@ -271,7 +271,13 @@ function interact(){
 }
 $('action').addEventListener('click',interact);$('touchAction').addEventListener('click',interact);
 function setPause(state){paused=state;$('pauseScreen').classList.toggle('show',state);if(state){keys={};stick.x=stick.y=0;resetStick()} }
-$('pause').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);$('closePause').onclick=()=>setPause(false);$('restart').onclick=()=>{collected.clear();player.position.set(0,0,12);yaw=0;pitch=.18;choiceMade=0;closeDialogue();setPause(false);updateHUD();notify('CHAPTER RESTARTED')};
+function restartStory(){
+ collected.clear();lightsRestored=false;lightProgress=0;stageSwitches.forEach(sw=>{sw.activated=false;sw.light.intensity=1.2;sw.crystal.material=mats.glow;sw.crystal.scale.setScalar(1)});
+ stageLight.intensity=75;stageAccentLights.forEach(l=>l.intensity=.75);coolLight.intensity=45;warmLight.intensity=30;
+ player.position.set(0,0,12);player.rotation.set(0,0,0);yaw=0;pitch=.18;choiceMade=0;scriptChoice=0;letterChoice=0;cinematic=false;endingShown=false;
+ $('endingScreen').classList.remove('show');closeDialogue();setExpression('neutral');setPause(false);updateHUD();notify('THE REHEARSAL BEGINS AGAIN');
+}
+$('pause').onclick=()=>{if(!cinematic)setPause(true)};$('resume').onclick=()=>setPause(false);$('closePause').onclick=()=>setPause(false);$('restart').onclick=restartStory;$('endingRestart').onclick=restartStory;
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(k==='escape'){if(dialogueOpen)closeDialogue();else setPause(!paused);return}if(k==='e'||k==='enter'){interact();return}if(k===' '&&!dialogueOpen&&!paused&&grounded){jumpVelocity=7.2;grounded=false}keys[k]=true});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 // Mouse drag look; wheel zoom. Touch has its own look pad and joystick.
@@ -293,14 +299,35 @@ function endLook(e){if(e.pointerId===lookPointer)lookPointer=null}lookZone.addEv
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),time=clock.elapsedTime;
 const forwardInput=(keys.w||keys.arrowup?1:0)+(keys.s||keys.arrowdown?-1:0)-stick.y;
 const sideInput=(keys.d||keys.arrowright?1:0)+(keys.a||keys.arrowleft?-1:0)+stick.x;
-let inputLen=Math.hypot(forwardInput,sideInput);const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let move=new THREE.Vector3();if(inputLen>.08&&!dialogueOpen&&!paused){move.addScaledVector(fwd,forwardInput).addScaledVector(right,sideInput).normalize();const sprint=keys.shift?1.62:1;player.position.addScaledVector(move,5.1*sprint*dt)}
+let inputLen=Math.hypot(forwardInput,sideInput);const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let move=new THREE.Vector3();
+if(inputLen>.08&&!dialogueOpen&&!paused&&!cinematic){move.addScaledVector(fwd,forwardInput).addScaledVector(right,sideInput).normalize();const sprint=keys.shift?1.62:1;player.position.addScaledVector(move,5.1*sprint*dt)}
 player.position.x=THREE.MathUtils.clamp(player.position.x,-19,19);player.position.z=THREE.MathUtils.clamp(player.position.z,-20,19);
-if(!grounded){jumpVelocity-=18*dt;player.position.y+=jumpVelocity*dt;if(player.position.y<=0){player.position.y=0;jumpVelocity=0;grounded=true}}
-const walking=inputLen>.08&&!dialogueOpen&&!paused,phase=time*10*(keys.shift?1.45:1);legPivots[0].rotation.x=walking?Math.sin(phase)*.48:Math.sin(time*1.5)*.025;legPivots[1].rotation.x=walking?-Math.sin(phase)*.48:Math.sin(time*1.5+1)*.025;armPivots[0].rotation.x=walking?-Math.sin(phase)*.35:Math.sin(time*1.3)*.025;armPivots[1].rotation.x=walking?Math.sin(phase)*.35:Math.sin(time*1.3+1)*.025;hips.position.y=1.05+(walking&&grounded?Math.abs(Math.sin(phase*2))*.035:Math.sin(time*1.5)*.008);head.rotation.y=Math.sin(time*.65)*.035;coatTails.forEach((tail,i)=>{tail.rotation.x=Math.sin(phase*.5+i)*.08+(walking?-.04:0)});ponytailPivots.forEach((tail,i)=>{tail.rotation.x=Math.sin(time*2.1+i*1.4)*.09+(walking?Math.sin(phase)*.13:0);tail.rotation.z=Math.sin(time*1.7+i)*.055});backCape.rotation.x=-.08+(walking?Math.sin(phase*2)*.045:Math.sin(time*1.3)*.018);
+if(!grounded&&!cinematic){jumpVelocity-=18*dt;player.position.y+=jumpVelocity*dt;if(player.position.y<=0){player.position.y=0;jumpVelocity=0;grounded=true}}
+const walking=inputLen>.08&&!dialogueOpen&&!paused&&!cinematic,phase=time*10*(keys.shift?1.45:1);
+legPivots[0].rotation.x=walking?Math.sin(phase)*.48:Math.sin(time*1.5)*.025;legPivots[1].rotation.x=walking?-Math.sin(phase)*.48:Math.sin(time*1.5+1)*.025;
+armPivots[0].rotation.x=walking?-Math.sin(phase)*.35:Math.sin(time*1.3)*.025;armPivots[1].rotation.x=walking?Math.sin(phase)*.35:Math.sin(time*1.3+1)*.025;
+armPivots[0].rotation.z=cinematic?-.42:dialogueOpen?.16:0;armPivots[1].rotation.z=cinematic?.42:dialogueOpen?-.16:0;
+hips.position.y=1.05+(walking&&grounded?Math.abs(Math.sin(phase*2))*.035:Math.sin(time*1.5)*.008);
+head.rotation.y=cinematic?Math.sin(time*1.1)*.06:Math.sin(time*.65)*.035;head.rotation.x=cinematic?-.08:dialogueOpen?-.045:0;
+const blink=Math.pow(Math.max(0,Math.sin(time*1.37+1.2)),42);eyeWhites.forEach(e=>e.scale.y=expressionEyeScale*(1-.92*blink));eyeIrises.forEach(e=>e.scale.y=(faceExpression==="surprised"?1.15:1)*(1-.9*blink));
+coatTails.forEach((tail,i)=>{tail.rotation.x=Math.sin(phase*.5+i)*.08+(walking?-.04:0)});ponytailPivots.forEach((tail,i)=>{tail.rotation.x=Math.sin(time*2.1+i*1.4)*.09+(walking?Math.sin(phase)*.13:0);tail.rotation.z=Math.sin(time*1.7+i)*.055});backCape.rotation.x=-.08+(walking?Math.sin(phase*2)*.045:Math.sin(time*1.3)*.018);
 if(walking)player.rotation.y=Math.atan2(-move.x,-move.z);
-const camHeight=2.0+pitch*5,camOffset=new THREE.Vector3(Math.sin(yaw)*distance,camHeight,Math.cos(yaw)*distance);cameraDesired.copy(player.position).add(camOffset);camera.position.lerp(cameraDesired,1-Math.pow(.001,dt));cameraTarget.set(player.position.x,player.position.y+1.25,player.position.z-.35);camera.lookAt(cameraTarget);
-markers.forEach((m,i)=>{m.g.visible=!collected.has(m.f.name);m.orb.rotation.y+=dt*.75;m.orb.position.y=1.35+Math.sin(time*2+i)*.13;m.g.rotation.y+=dt*.22});
-const near=nearest(),stageReady=getStageNear();const showAction=!!near||stageReady;$('action').classList.toggle('show',showAction);$('prompt').classList.toggle('show',showAction);$('promptText').textContent=near?'RESTORE MEMORY':'ENTER FINAL SCENE';$('distance').textContent=near?Math.round(player.position.distanceTo(near.pos))+'M AWAY':(collected.size===3?'STAGE':'—');renderer.render(scene,camera)}
+if(cinematic){
+ const t=THREE.MathUtils.clamp((time-cinematicStart)/3.6,0,1),ease=t*t*(3-2*t);
+ cameraDesired.set(0,6.4,3.5).lerp(new THREE.Vector3(0,4.5,-4.6),ease);
+ camera.position.lerp(cameraDesired,.045);camera.lookAt(0,1.45,-13.2);
+ if(!endingShown&&t>=.94){endingShown=true;$('endingScreen').classList.add('show')}
+}else{
+ const camHeight=2.0+pitch*5,camOffset=new THREE.Vector3(Math.sin(yaw)*distance,camHeight,Math.cos(yaw)*distance);cameraDesired.copy(player.position).add(camOffset);camera.position.lerp(cameraDesired,1-Math.pow(.001,dt));cameraTarget.set(player.position.x,player.position.y+1.25,player.position.z-.35);camera.lookAt(cameraTarget);
+}
+markers.forEach((m,i)=>{m.g.visible=!collected.has(m.f.name)&&(m.f.name!=="Unsent letter"||lightsRestored);m.orb.rotation.y+=dt*.75;m.orb.position.y=1.72+Math.sin(time*2+i)*.13;m.g.rotation.y+=dt*.22});
+stageSwitches.forEach((sw,i)=>{sw.crystal.rotation.y+=dt*.9;sw.crystal.position.y=.78+Math.sin(time*2.2+i)*.055;sw.g.visible=!lightsRestored;});
+const near=nearest(),switchNear=nearestSwitch(),stageReady=getStageNear();
+const showAction=!!near||!!switchNear||stageReady;
+$('action').classList.toggle('show',showAction);$('prompt').classList.toggle('show',showAction);
+$('promptText').textContent=near?(near.name==="Director's script"?"READ REHEARSAL SCRIPT":"READ UNSENT LETTER"):switchNear?"ACTIVATE "+switchNear.symbol+" SIGIL":"ENTER FINAL SCENE";
+$('distance').textContent=near?Math.round(player.position.distanceTo(near.pos))+"M AWAY":switchNear?"STEP "+lightProgress+" / 3":(stageReady?"STAGE":"—");
+renderer.render(scene,camera)}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight)});
 updateHUD();
