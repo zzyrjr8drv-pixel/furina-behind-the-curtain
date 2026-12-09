@@ -69,25 +69,71 @@ for(let i=0;i<4;i++){cube(12,.22,.75,mats.blue,0,.18+i*.22,-9.8-i*.62)}
 for(let x of [-12,12]){cube(3,1.3,3,mats.blue,x,.65,-12);cube(3.1,.13,3.1,mats.gold,x,1.35,-12)}
 // Volumetric dust motes
 const dustGeo=new THREE.BufferGeometry(),dustN=550,dust=new Float32Array(dustN*3);for(let i=0;i<dustN;i++){dust[i*3]=(Math.random()-.5)*40;dust[i*3+1]=Math.random()*12;dust[i*3+2]=(Math.random()-.5)*40}dustGeo.setAttribute('position',new THREE.BufferAttribute(dust,3));scene.add(new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0x9bdce7,size:.035,transparent:true,opacity:.45})));
-// Detailed stylised 3D explorer with articulated limbs, depth and moving silhouette
+// Detailed anime-inspired stage-performer avatar with a distinctive blue-white theatre costume
 const player=new THREE.Group();scene.add(player);player.position.set(0,0,12);
-const skin=material(0xe8cbb5,.03,.58),coat=material(0x173d60,.3,.39),coatLight=material(0xe9e5db,.1,.38),hair=material(0x8eb9d2,.25,.32),trim=mats.gold,boots=material(0x0a1e30,.25,.35);
-function ball(parent,r,mat,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),mat);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
-function capsule(parent,r,len,mat,x,y,z){const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,5,12),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+const skin=material(0xf0d6c6,.02,.52),coat=material(0x142f50,.34,.36),coat2=material(0x255579,.28,.38),ivory=material(0xf3f0e8,.08,.36),hair=material(0x78a9c8,.24,.28),hairLight=material(0x9bc6dc,.18,.31),goldTrim=material(0xd5b575,.72,.25),darkBoot=material(0x091a2d,.3,.32),gem=material(0x5fd2e4,.3,.2,0x176b86);
+function ball(parent,r,mat,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(new THREE.SphereGeometry(r,28,20),mat);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function capsule(parent,r,len,mat,x,y,z){const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,6,14),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function tube(parent,points,r,mat){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,36,r,10,false),mat);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
 const hips=new THREE.Group();hips.position.y=1.05;player.add(hips);
-capsule(hips,.36,.72,coat,0,0,0);
-ball(hips,.35,coatLight,0,.32,-.04,1,.6,.83);
-const chestTrim=cube(.045,.73,.06,trim,0,.17,-.3);hips.add(chestTrim);chestTrim.position.set(0,.16,-.31);
-for(let s of [-1,1]){const tail=cube(.25,.8,.12,coat,s*.22,-.47,.16);tail.rotation.x=-.12;hips.add(tail)}
-const head=new THREE.Group();head.position.set(0,1.78,-.015);player.add(head);
-ball(head,.29,skin,0,0,0,.9,1.05,.86);ball(head,.3,hair,0,.12,.045,1.05,.76,1.03);
-for(let s of [-1,1]){ball(head,.16,hair,s*.22,-.12,.03,.7,1.5,.6);ball(head,.095,hair,s*.22,-.34,.1,.75,1.45,.65);ball(head,.025,material(0x182e43),s*.105,-.025,-.245,1,1,.4)}
+// Layered flared tailcoat / short overskirt silhouette
+const skirt=new THREE.Mesh(new THREE.CylinderGeometry(.3,.59,.82,16,1,false),coat);skirt.position.y=-.08;skirt.castShadow=true;skirt.receiveShadow=true;hips.add(skirt);
+const skirtHem=new THREE.Mesh(new THREE.TorusGeometry(.56,.035,8,36),goldTrim);skirtHem.rotation.x=Math.PI/2;skirtHem.position.y=-.49;hips.add(skirtHem);
+for(let i=0;i<8;i++){const angle=i*Math.PI/4;const pleat=cube(.045,.72,.035,coat2,Math.sin(angle)*.43,-.08,Math.cos(angle)*.43);pleat.rotation.y=angle;hips.add(pleat)}
+const shirt=ball(hips,.34,ivory,0,.49,-.02,.92,1.08,.72);
+const waistcoat=cube(.34,.56,.075,coat2,0,.48,-.285);hips.add(waistcoat);
+const waistcoatEdge=cube(.035,.52,.025,goldTrim,0,.48,-.33);hips.add(waistcoatEdge);
+for(let y of [.28,.44,.6,.76]){const button=ball(hips,.025,goldTrim,.07,y,-.345,.7,1,.6)}
+const collar=ball(hips,.19,ivory,0,.81,-.03,1,.34,.8);
+const cravat=cube(.12,.35,.065,coat2,0,.62,-.34);hips.add(cravat);cravat.rotation.z=.05;
+const coatTails=[];
+for(let s of [-1,1]){const tail=new THREE.Group();tail.position.set(s*.2,.1,.23);hips.add(tail);const panel=cube(.25,.95,.1,coat,s*.03,-.43,.02);panel.rotation.x=-.12;tail.add(panel);const piping=cube(.025,.88,.025,goldTrim,s*.14,-.42,-.035);piping.rotation.x=-.12;tail.add(piping);coatTails.push(tail)}
+// Head, face and fringe
+const head=new THREE.Group();head.position.set(0,1.82,-.015);player.add(head);
+ball(head,.285,skin,0,0,-.025,.91,1.05,.88);
+ball(head,.29,hair,0,.11,.08,1.07,.75,1.05);
+for(let s of [-1,1]){ball(head,.19,hair,s*.235,-.04,.02,.72,1.35,.7);ball(head,.13,hairLight,s*.22,-.27,-.005,.62,1.3,.62)}
+// Eye line and expressive blue eyes on the front (-Z)
+for(let s of [-1,1]){ball(head,.066,ivory,s*.105,-.045,-.262,.94,.8,.36);ball(head,.036,material(0x56a9c5),s*.105,-.046,-.292,.95,1,.34);ball(head,.018,material(0x142d45),s*.105,-.046,-.306,1,1,.4);ball(head,.012,ivory,s*.092,-.031,-.318,.8,.8,.3)}
+const nose=ball(head,.023,skin,0,-.13,-.285,.65,.8,.55);
+const mouth=cube(.075,.012,.012,material(0x9e5966),0,-.205,-.278);head.add(mouth);
+// Long twin tails, separated so their silhouette reads in third person
+const ponytailPivots=[];
+for(let s of [-1,1]){const pivot=new THREE.Group();pivot.position.set(s*.22,.02,.12);head.add(pivot);tube(pivot,[[0,0,0],[s*.28,-.2,.18],[s*.48,-.48,.34],[s*.42,-.82,.42],[s*.25,-1.08,.26]],.105,hair);tube(pivot,[[s*.02,-.05,.03],[s*.3,-.28,.21],[s*.49,-.54,.37],[s*.43,-.9,.44]],.035,hairLight);ball(pivot,.095,goldTrim,s*.27,-.22,.18,.8,.55,.7);ponytailPivots.push(pivot)}
+// Signature top hat, brim, gold band and small theatre ornament
+const hat=new THREE.Group();hat.position.set(0,.26,.015);head.add(hat);
+const brim=new THREE.Mesh(new THREE.CylinderGeometry(.49,.49,.075,48),coat);brim.castShadow=true;brim.receiveShadow=true;hat.add(brim);
+const crown=new THREE.Mesh(new THREE.CylinderGeometry(.315,.35,.55,40),coat);crown.position.y=.3;crown.castShadow=true;crown.receiveShadow=true;hat.add(crown);
+const band=new THREE.Mesh(new THREE.CylinderGeometry(.355,.355,.09,40),goldTrim);band.position.y=.12;hat.add(band);
+const hatTop=new THREE.Mesh(new THREE.TorusGeometry(.305,.018,8,40),goldTrim);hatTop.position.y=.58;hat.add(hatTop);
+const gemMount=ball(hat,.075,goldTrim,.23,.2,-.15,.9,1,.55);ball(hat,.045,gem,.23,.21,-.205,1,1,.5);
+const hatRibbon=cube(.32,.04,.035,goldTrim,0,-.06,.37);hat.add(hatRibbon);
+// Articulated shoulders, gloves and boots
 const armPivots=[],legPivots=[];
-for(let s of [-1,1]){const arm=new THREE.Group();arm.position.set(s*.42,1.47,0);player.add(arm);capsule(arm,.115,.48,coatLight,0,-.34,0);ball(arm,.14,coat,s*.015,-.12,0,.95,.8,.95);ball(arm,.09,skin,0,-.67,-.015);armPivots.push(arm);
- const leg=new THREE.Group();leg.position.set(s*.15,.72,0);player.add(leg);capsule(leg,.14,.56,coat,0,-.36,0);capsule(leg,.13,.19,boots,0,-.68,-.045);legPivots.push(leg)}
-const backCape=cube(.68,.88,.12,coat,0,1.12,.22);backCape.rotation.x=-.12;player.add(backCape);
-const hairRibbon=cube(.45,.045,.05,trim,0,1.52,.28);player.add(hairRibbon);
-const shadowDisc=new THREE.Mesh(new THREE.CircleGeometry(.62,32),new THREE.MeshBasicMaterial({color:0x02080e,transparent:true,opacity:.35,depthWrite:false}));shadowDisc.rotation.x=-Math.PI/2;shadowDisc.position.y=.025;player.add(shadowDisc);
+for(let s of [-1,1]){
+ const arm=new THREE.Group();arm.position.set(s*.43,1.49,-.015);player.add(arm);
+ ball(arm,.16,coat,s*.01,-.08,0,1,1,.9);
+ capsule(arm,.115,.43,ivory,0,-.34,0);
+ const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.12,.125,.1,16),goldTrim);cuff.position.y=-.58;arm.add(cuff);
+ capsule(arm,.082,.13,skin,0,-.69,-.012);ball(arm,.1,ivory,0,-.64,-.01,.9,.65,.9);
+ armPivots.push(arm);
+ const leg=new THREE.Group();leg.position.set(s*.17,.69,0);player.add(leg);
+ capsule(leg,.14,.55,coat2,0,-.33,0);
+ const knee=ball(leg,.145,ivory,0,-.62,-.01,1,.55,.92);
+ capsule(leg,.13,.28,darkBoot,0,-.82,-.055);
+ const bootToe=ball(leg,.13,darkBoot,0,-.93,-.12,1,.58,1.45);
+ const bootBand=cube(.25,.055,.16,goldTrim,0,-.78,-.02);leg.add(bootBand);
+ legPivots.push(leg)
+}
+// Shoulder mantle, back cape, bow and flowing gold piping
+ball(player,.47,coat,0,1.55,.15,1.15,.3,.56);
+const backCape=cube(.82,1.05,.13,coat,0,1.16,.31);backCape.rotation.x=-.08;player.add(backCape);
+const capeInner=cube(.58,.88,.025,coat2,0,1.15,.39);capeInner.rotation.x=-.08;player.add(capeInner);
+const capeLine=cube(.025,.95,.025,goldTrim,0,1.15,.415);capeLine.rotation.x=-.08;player.add(capeLine);
+const bowA=ball(player,.17,coat2,-.2,1.45,.48,1.25,.7,.38),bowB=ball(player,.17,coat2,.2,1.45,.48,1.25,.7,.38);
+ball(player,.07,goldTrim,0,1.45,.53);ball(player,.045,gem,0,1.45,.59);
+const shoulderPins=[];for(let s of [-1,1]){ball(player,.07,goldTrim,s*.43,1.52,-.03);ball(player,.035,gem,s*.43,1.54,-.09)}
+const shadowDisc=new THREE.Mesh(new THREE.CircleGeometry(.62,32),new THREE.MeshBasicMaterial({color:0x02080e,transparent:true,opacity:.36,depthWrite:false}));shadowDisc.rotation.x=-Math.PI/2;shadowDisc.position.y=.025;player.add(shadowDisc);
 // Findable story fragments
 const fragments=[{name:"First applause",pos:new THREE.Vector3(-15,0,2),title:"The first applause",body:"A memory returns: a thousand hands, a thousand expectations. For a long time, the applause sounded almost like affection. But the noise always faded.",answers:["I wanted them to see me.","I wanted someone to know me."]},{name:"Unsent letter",pos:new THREE.Vector3(15,0,5),title:"A letter never sent",body:"A folded letter rests beneath the balcony. Its words ask a quiet question: would anyone stay if the performance finally ended?",answers:["Let the truth be heard.","Some things can stay private."]},{name:"Empty spotlight",pos:new THREE.Vector3(0,0,-8),title:"When the lights go out",body:"In the centre of the stage, the light feels different without an audience. There is no role to maintain and no line to remember. Only the person who remains.",answers:["I can choose who I become.","I do not need an audience."]}];
 const collected=new Set(),markers=[];
